@@ -16,6 +16,8 @@
 .od2qdv-effect-manager .actions { white-space: nowrap; text-align: right; }
 .od2qdv-effect-manager .actions button { width: 2rem; padding: .25rem; border: 0; background: transparent; }
 .od2qdv-effect-manager .actions .conditional-active { color: #2f7d32; text-shadow: 0 0 4px rgba(47, 125, 50, .35); }
+.od2qdv-equipment-effect-toggle { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.od2qdv-equipment-effect-toggle .fa-toggle-on { color: #2f7d32; }
 .od2qdv-effect-manager .empty { padding: 1rem; text-align: center; font-style: italic; }
 .od2qdv-effect-manager [data-effect-group] { transition: background-color .12s ease, outline-color .12s ease; }
 .od2qdv-effect-manager [data-effect-group].is-drop-target { background: rgba(123, 31, 50, .16); outline: 2px dashed #7b1f32; outline-offset: -3px; }

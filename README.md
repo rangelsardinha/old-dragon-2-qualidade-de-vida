@@ -2,14 +2,12 @@
 
 Módulo comunitário para Foundry VTT que reúne automações opcionais para o sistema **Old Dragon 2ª Edição**.
 
-Versão atual: **0.10.108**.
+Versão atual: **0.10.110**.
 
-### Novidades da versão 0.10.108
+### Novidades da versão 0.10.110
 
-- A automação de combate considera acerto somente quando a rolagem é maior que a CA do alvo; resultados iguais à CA são falhas.
-- O compêndio **QdV: Tabelas de Críticos** disponibiliza as tabelas de acerto e falha crítica utilizadas pela automação.
-- Mover, retirar ou excluir equipamentos em recipientes não força mais uma segunda renderização da ficha do ator.
-- As linhas de recipientes receberam destaque visual, e o conteúdo interno passou a respeitar a largura e o alinhamento da área de Equipamentos.
+- Equipamentos com efeitos exibem um controle próprio para ativar seus efeitos no ator, mesmo quando o item está apenas sendo carregado; o efeito usa o nome do item e mantém sua origem.
+- A população do compêndio **QdV: Tabelas de Críticos** atualiza corretamente o estado de bloqueio no Foundry 14 e roda somente pelo GM principal ativo.
 
 ## Conjuntos de regras
 

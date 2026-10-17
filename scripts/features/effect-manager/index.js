@@ -12,6 +12,7 @@ const FLAG = "effects";
 const LIBRARY_FLAG = "effectTemplate";
 const EFFECTS_PACK = `${MODULE_ID}.effects`;
 const boundSheets = new WeakSet();
+const boundActorEquipmentEffectSheets = new WeakSet();
 const boundItemEffectSheets = new WeakSet();
 const executingConditionals = new Set();
 const evaluatingModifiers = new WeakSet();
@@ -50,6 +51,13 @@ function effectDocumentsForActor(actor) {
 
 function associatedEquipment(actor, effect) {
   return effect?.association?.type === "equipment" ? actor?.items?.get?.(effect.association.id) ?? null : null;
+}
+
+function equipmentEffectsEquipped(item) {
+  const flags = item?.flags?.[MODULE_ID] ?? {};
+  return Object.prototype.hasOwnProperty.call(flags, "effectEquipped")
+    ? flags.effectEquipped === true
+    : Boolean(item?.system?.is_equipped);
 }
 
 async function saveEffects(actor, effects) {
@@ -913,6 +921,35 @@ function activateEffectTab(app, root) {
   root.querySelectorAll("section.section > .tab").forEach((element) => element.classList.toggle("active", element.dataset.tab === "od2qdv-effects"));
 }
 
+function enhanceActorEquipmentEffects(app, html) {
+  if (!enabled()) return;
+  const actor = app.actor ?? app.document;
+  const root = rootElement(html);
+  if (actor?.documentName !== "Actor" || !actor.isOwner || !root) return;
+
+  for (const row of root.querySelectorAll(".item[data-item-id]")) {
+    const item = actor.items.get(row.dataset.itemId);
+    if (!item || !EQUIPMENT_TYPES.has(item.type) || !effectsFor(item).length) continue;
+    const controls = row.querySelector(".item-controls");
+    if (!controls || controls.querySelector('[data-od2qdv-equipment-effect-toggle]')) continue;
+    const isEquipped = equipmentEffectsEquipped(item);
+    controls.insertAdjacentHTML("beforeend", `<a class="od2qdv-equipment-effect-toggle" data-od2qdv-equipment-effect-toggle data-item-id="${escapeHtml(item.id)}" title="${isEquipped ? "Desequipar efeitos" : "Equipar efeitos"}" aria-label="${isEquipped ? "Desequipar efeitos" : "Equipar efeitos"}"><i class="fas ${isEquipped ? "fa-toggle-on" : "fa-toggle-off"}"></i></a>`);
+  }
+
+  if (boundActorEquipmentEffectSheets.has(root)) return;
+  boundActorEquipmentEffectSheets.add(root);
+  root.addEventListener("click", async (event) => {
+    const button = event.target.closest?.("[data-od2qdv-equipment-effect-toggle]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    const item = actor.items.get(button.dataset.itemId);
+    if (!item || !EQUIPMENT_TYPES.has(item.type) || !effectsFor(item).length) return;
+    await item.update({ [`flags.${MODULE_ID}.effectEquipped`]: !equipmentEffectsEquipped(item) });
+  }, true);
+}
+
 function enhanceEffectTab(app, html) {
   if (!enabled()) return;
   const actor = app.actor ?? app.document;
@@ -1228,7 +1265,7 @@ async function actorEffectChanged(document) {
 
 async function copyEquipmentEffect(template, item) {
   const effect = normalizeEffect({
-    ...foundry.utils.deepClone(template), id: foundry.utils.randomID(),
+    ...foundry.utils.deepClone(template), id: foundry.utils.randomID(), name: item.name,
     association: { type: "equipment", id: item.id, name: item.name, effectId: template.id }
   }, () => foundry.utils.randomID());
   effect.duration.remaining = effect.duration.value;
@@ -1258,7 +1295,7 @@ async function syncEquipmentEffects(item, { preserveUses = false } = {}) {
     if (usesChanged) await item.setFlag(MODULE_ID, FLAG, templates);
   }
   const retained = current.filter((effect) => !(effect.association.type === "equipment" && effect.association.id === item.id));
-  if (item.system?.is_equipped) {
+  if (equipmentEffectsEquipped(item)) {
     templates = effectsFor(item);
     for (const template of templates) retained.push(await copyEquipmentEffect(template, item));
   }
@@ -1271,9 +1308,13 @@ async function equipmentEffectChanged(item, changed, _options, userId) {
   if (!enabled() || (userId && game.user?.id !== userId) || !EQUIPMENT_TYPES.has(item?.type) || item.parent?.documentName !== "Actor") return;
   const equippedChanged = Boolean(changed?.system && Object.prototype.hasOwnProperty.call(changed.system, "is_equipped"));
   const effectsChanged = Boolean(changed?.flags?.[MODULE_ID]?.[FLAG]);
-  if (!equippedChanged && !effectsChanged) return;
+  const effectEquippedChanged = Boolean(
+    (changed?.flags?.[MODULE_ID] && Object.prototype.hasOwnProperty.call(changed.flags[MODULE_ID], "effectEquipped"))
+    || Object.prototype.hasOwnProperty.call(changed ?? {}, `flags.${MODULE_ID}.effectEquipped`)
+  );
+  if (!equippedChanged && !effectsChanged && !effectEquippedChanged) return;
   try {
-    if (await syncEquipmentEffects(item, { preserveUses: equippedChanged && !item.system?.is_equipped })) await executeActorConditionals(item.parent, "conditionChange");
+    if (await syncEquipmentEffects(item, { preserveUses: (equippedChanged || effectEquippedChanged) && !equipmentEffectsEquipped(item) })) await executeActorConditionals(item.parent, "conditionChange");
   } catch (error) {
     console.error(`${MODULE_ID} | Falha ao sincronizar efeitos de ${item.name}`, error);
     ui.notifications.error(`Não foi possível sincronizar os efeitos de ${item.name}: ${error.message}`);
@@ -1284,7 +1325,7 @@ async function ensureEquippedItemEffects() {
   if (!isPrimaryActiveGM()) return;
   for (const actor of game.actors ?? []) {
     const actorEffects = effectsFor(actor);
-    for (const item of [...(actor.items ?? [])].filter((entry) => EQUIPMENT_TYPES.has(entry.type) && entry.system?.is_equipped && effectsFor(entry).length)) {
+    for (const item of [...(actor.items ?? [])].filter((entry) => EQUIPMENT_TYPES.has(entry.type) && equipmentEffectsEquipped(entry) && effectsFor(entry).length)) {
       if (!actorEffects.some((effect) => effect.association.type === "equipment" && effect.association.id === item.id)) await syncEquipmentEffects(item);
     }
   }
@@ -1325,10 +1366,15 @@ function enhanceSceneConfig(app, html) {
   (form.querySelector('.tab[data-tab="basic"]') ?? form).insertAdjacentHTML("beforeend", field);
 }
 
+Hooks.on("renderActorSheet", enhanceActorEquipmentEffects);
 Hooks.on("renderActorSheet", enhanceEffectTab);
+Hooks.on("renderActorSheetV2", enhanceActorEquipmentEffects);
 Hooks.on("renderActorSheetV2", enhanceEffectTab);
+Hooks.on("renderOD2CharacterSheet", enhanceActorEquipmentEffects);
 Hooks.on("renderOD2CharacterSheet", enhanceEffectTab);
+Hooks.on("renderOD2MonsterSheet", enhanceActorEquipmentEffects);
 Hooks.on("renderOD2MonsterSheet", enhanceEffectTab);
+Hooks.on("renderOD2RetainerSheet", enhanceActorEquipmentEffects);
 Hooks.on("renderOD2RetainerSheet", enhanceEffectTab);
 Hooks.on("renderItemSheet", enhanceEquipmentEffectSheet);
 Hooks.on("renderOD2ItemSheet", enhanceEquipmentEffectSheet);

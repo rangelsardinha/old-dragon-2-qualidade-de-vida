@@ -13,6 +13,21 @@ function isEnabled() {
     && game.settings.get(MODULE_ID, 'enableCombatAutomation');
 }
 
+function isPrimaryActiveGM() {
+  if (!game.user?.isGM) return false;
+  const primaryGM = [...(game.users ?? [])]
+    .filter((user) => user.active && user.isGM)
+    .sort((left, right) => left.id.localeCompare(right.id))[0];
+  return !primaryGM || primaryGM.id === game.user.id;
+}
+
+async function setCriticalTablesPackLocked(pack, locked) {
+  const configurations = foundry.utils.deepClone(game.settings.get('core', 'compendiumConfiguration') ?? {});
+  configurations[pack.collection] = { ...(configurations[pack.collection] ?? {}), locked };
+  await game.settings.set('core', 'compendiumConfiguration', configurations);
+  await pack.configure({ locked });
+}
+
 const FALLBACK_I18N = {
   'OD2CA.Settings.combatAutoDamage.name': 'Aplicar dano automatico',
   'OD2CA.Settings.combatAutoDamage.hint': 'Quando um ataque acertar, rola o dano da arma e desconta automaticamente do alvo.',
@@ -1423,6 +1438,7 @@ function criticalTablesForPack() {
 }
 
 async function ensureCriticalTablesPack() {
+  if (!isPrimaryActiveGM()) return;
   const pack = game.packs.get(CRITICAL_TABLES_PACK);
   if (!pack) {
     console.warn(`${MODULE_ID} | Compendio nao encontrado: ${CRITICAL_TABLES_PACK}`);
@@ -1434,9 +1450,12 @@ async function ensureCriticalTablesPack() {
   const indexSize = index.size ?? index.length ?? 0;
   if (currentVersion === CRITICAL_TABLES_VERSION && indexSize === 2) return;
 
-  const wasLocked = pack.locked;
-  await pack.configure({ locked: false });
+  const configurations = game.settings.get('core', 'compendiumConfiguration') ?? {};
+  const wasLocked = configurations[pack.collection]?.locked ?? pack.locked;
   try {
+    // Foundry 14 can retain a cached locked state after pack.configure().
+    // Update the world setting first so document creation sees the unlocked pack.
+    await setCriticalTablesPackLocked(pack, false);
     if (pack.locked) {
       console.warn(`${MODULE_ID} | Compendio bloqueado; população ignorada: ${pack.collection}`);
       return;
@@ -1448,7 +1467,7 @@ async function ensureCriticalTablesPack() {
     await RollTable.createDocuments(criticalTablesForPack(), { pack: pack.collection, keepId: true });
     await game.settings.set(MODULE_ID, 'criticalTablesVersion', CRITICAL_TABLES_VERSION);
   } finally {
-    if (wasLocked) await pack.configure({ locked: true });
+    await setCriticalTablesPackLocked(pack, wasLocked);
   }
 }
 
