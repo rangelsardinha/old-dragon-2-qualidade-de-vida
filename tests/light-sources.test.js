@@ -55,7 +55,8 @@ test("preserva as seis fontes configuradas no mundo teste", () => {
       }
     ]
   );
-  assert.ok(OD2_LIGHT_SOURCES.every((entry) => entry.consume === false && entry.durationMinutes === 0));
+  assert.ok(OD2_LIGHT_SOURCES.every((entry) => entry.consume === "none" && entry.durationMinutes === 0));
+  assert.ok(OD2_LIGHT_SOURCES.every((entry) => entry.patterns.every((pattern) => Boolean(pattern.id))));
 });
 
 test("migra apenas o padrão antigo de tipos de item", () => {

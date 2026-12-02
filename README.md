@@ -2,11 +2,11 @@
 
 Módulo comunitário para Foundry VTT que reúne automações opcionais para o sistema **Old Dragon 2ª Edição**.
 
-Versão atual: **0.10.111**.
+Versão atual: **0.10.112**.
 
-### Novidades da versão 0.10.111
+### Novidades da versão 0.10.112
 
-- Atualiza o registro das fontes do Light Sources com o identificador de padrão e o formato de consumo esperados pela API, eliminando os avisos e mantendo o controle de tochas e óleo pelo QdV.
+- Corrige a validação automatizada do registro de fontes do Light Sources para conferir o formato de consumo e os identificadores de padrão exigidos pela API.
 
 ## Conjuntos de regras
 
