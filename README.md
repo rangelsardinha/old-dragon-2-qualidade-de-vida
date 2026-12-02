@@ -2,12 +2,11 @@
 
 Módulo comunitário para Foundry VTT que reúne automações opcionais para o sistema **Old Dragon 2ª Edição**.
 
-Versão atual: **0.10.110**.
+Versão atual: **0.10.111**.
 
-### Novidades da versão 0.10.110
+### Novidades da versão 0.10.111
 
-- Equipamentos com efeitos exibem um controle próprio para ativar seus efeitos no ator, mesmo quando o item está apenas sendo carregado; o efeito usa o nome do item e mantém sua origem.
-- A população do compêndio **QdV: Tabelas de Críticos** atualiza corretamente o estado de bloqueio no Foundry 14 e roda somente pelo GM principal ativo.
+- Atualiza o registro das fontes do Light Sources com o identificador de padrão e o formato de consumo esperados pela API, eliminando os avisos e mantendo o controle de tochas e óleo pelo QdV.
 
 ## Conjuntos de regras
 

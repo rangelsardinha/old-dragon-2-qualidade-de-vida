@@ -26,13 +26,13 @@ function light({ dim, bright, angle, alpha, type, intensity }) {
 function source(uuid, lightData) {
   return {
     uuid,
-    consume: false,
+    consume: "none",
     freeForAll: false,
     coverable: false,
     hudHidden: false,
     durationMode: "world",
     durationMinutes: 0,
-    patterns: [{ name: "Standard", light: lightData }]
+    patterns: [{ id: "standard", name: "Standard", light: lightData }]
   };
 }
 
